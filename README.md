@@ -1,87 +1,88 @@
-# Welcome to React Router!
+# Resume Analyzer
 
-A modern, production-ready template for building full-stack React applications using React Router.
+Compare a resume against a job description and get:
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+- **ATS match score (0–100)**: a weighted, deterministic score
+- **Skill map**: every requirement from the posting, marked matched / partial / missing, with evidence quoted from the resume
+- **Keywords to add**: missing or implied skills, with where to add them and a ready-to-adapt line
+- **Feedback**: strengths and prioritised improvements
+- **Bullet rewrites** and a **tailored professional summary**
+- **ATS parse checks**: contact info, standard headings, dates, length, quantified results
 
-## Features
+Built with React Router 7 (SSR), Vite, Tailwind CSS 4 and the DeepSeek API.
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+## Run locally
 
-## Getting Started
-
-### Installation
-
-Install the dependencies:
+Requires Node.js 20.12 or newer.
 
 ```bash
 npm install
 ```
 
-### Development
+Open `.env` in the project root (copy `.env.example` if it doesn't exist) and paste your key:
 
-Start the development server with HMR:
+```
+DEEPSEEK_API_KEY=sk-...
+```
 
 ```bash
 npm run dev
 ```
 
-Your application will be available at `http://localhost:5173`.
+Open http://localhost:5173.
 
-## Building for Production
+The key is read on every request, so you can change `.env` without restarting the dev server. The key is only used on the server and is never sent to the browser.
 
-Create a production build:
+| Variable | Required | Default |
+| --- | --- | --- |
+| `DEEPSEEK_API_KEY` | yes | — |
+| `DEEPSEEK_MODEL` | no | `deepseek-chat` |
+| `DEEPSEEK_BASE_URL` | no | `https://api.deepseek.com` |
+
+## How the score works
+
+The model only returns structured observations: which skills are present, plus 0–4 rubric ratings. The score itself is calculated in code ([app/lib/scoring.server.ts](app/lib/scoring.server.ts)) with `temperature: 0`, so it is reproducible.
+
+| Component | Weight | Source |
+| --- | --- | --- |
+| Skills & keywords | 45% | Required skills ×2, preferred ×1; matched = 1, partial = 0.5. Each match is re-verified by literal keyword search. |
+| Experience relevance | 25% | Role, seniority and domain rubric (70%) + years vs. stated minimum (30%) |
+| ATS parseability | 10% | 8 local structural checks |
+| Measurable impact | 10% | Count of quantified results + achievement-orientation rubric |
+| Education fit | 10% | Meets / exceeds / partial / missing |
+
+Keyword verification: an ATS filters on literal terms. If the model says a skill is demonstrated but the word never appears, it is shown as **partial** and you are prompted to add the exact term. If the keyword is present but the model missed it, it is upgraded to **matched**.
+
+## Project structure
+
+```
+app/
+  routes/home.tsx           Page: input → progress → report
+  routes/api.analyze.ts     POST endpoint (multipart: resume file or text, job title, JD)
+  lib/extract.server.ts     PDF (unpdf) / DOCX (mammoth) / TXT text extraction
+  lib/deepseek.server.ts    DeepSeek client (JSON mode, error mapping)
+  lib/prompt.server.ts      Prompt and output schema
+  lib/scoring.server.ts     Keyword verification, parse checks, weighted score
+  lib/analyze.server.ts     Orchestration and output validation
+  components/               UI
+```
+
+## Production
 
 ```bash
 npm run build
 ```
 
-## Deployment
+```bash
+npm start
+```
 
-### Docker Deployment
-
-To build and run using Docker:
+Docker:
 
 ```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
+docker build -t resume-analyzer .
 ```
 
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
+```bash
+docker run -p 3000:3000 -e DEEPSEEK_API_KEY=sk-... resume-analyzer
 ```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.
