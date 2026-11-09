@@ -11,6 +11,12 @@ Compare a resume against a job description and get:
 
 Built with React Router 7 (SSR), Vite, Tailwind CSS 4 and the DeepSeek API.
 
+
+
+https://github.com/user-attachments/assets/fc92312f-7910-4643-81b6-d9711fcc9e6f
+
+
+
 ## Run locally
 
 Requires Node.js 20.12 or newer.
